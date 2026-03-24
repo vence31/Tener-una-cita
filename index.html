@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte de la Verdad — Citas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #08080d;
+  --surface: #0f0f18;
+  --border: rgba(255,255,255,0.07);
+  --border-hot: rgba(255,100,60,0.4);
+  --red: #ff4d2e;
+  --red-soft: rgba(255,77,46,0.12);
+  --red-glow: rgba(255,77,46,0.35);
+  --amber: #f0a500;
+  --amber-soft: rgba(240,165,0,0.12);
+  --green: #2dd4a0;
+  --text: #f0ede8;
+  --sub: rgba(240,237,232,0.5);
+  --dim: rgba(240,237,232,0.25);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Playfair Display',serif;overflow-x:hidden;min-height:100vh}
+
+/* ─── Canvas ─── */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.z{position:relative;z-index:10}
+
+/* ─── HERO ─── */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;gap:0}
+
+.logo-wrap{width:120px;height:120px;margin:0 auto 2rem;animation:float 7s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg)}40%{transform:translateY(-14px) rotate(2deg)}70%{transform:translateY(-7px) rotate(-1.5deg)}}
+
+.eyebrow{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.4em;color:var(--red);text-transform:uppercase;margin-bottom:1.4rem;opacity:0;animation:up 1s .2s both}
+.hero-h{font-size:clamp(3rem,9vw,6.5rem);font-weight:900;line-height:.9;letter-spacing:-.03em;margin-bottom:.5rem;opacity:0;animation:up 1s .4s both}
+.hero-h span{font-style:italic;color:var(--red)}
+.hero-sub{font-size:clamp(1rem,2.2vw,1.25rem);font-weight:400;font-style:italic;color:var(--sub);max-width:500px;line-height:1.65;margin:1.2rem auto 2.5rem;opacity:0;animation:up 1s .6s both}
+
+.phase-pills{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-bottom:2.8rem;opacity:0;animation:up 1s .7s both}
+.pill{font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.15em;padding:.35rem .9rem;border:1px solid var(--border);color:var(--dim);text-transform:uppercase}
+
+.cta{background:var(--red);color:#fff;font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;padding:1.1rem 3rem;border:none;cursor:pointer;transition:all .3s;box-shadow:0 0 0 var(--red-glow);opacity:0;animation:up 1s .9s both}
+.cta:hover{box-shadow:0 0 50px var(--red-glow);transform:translateY(-2px)}
+
+@keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── PHASE ENGINE ─── */
+#phase-engine{display:none;max-width:700px;margin:0 auto;padding:3rem 1.5rem 6rem}
+
+.phase-header{text-align:center;margin-bottom:3.5rem}
+.phase-tag{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.35em;color:var(--red);text-transform:uppercase;margin-bottom:.8rem}
+.phase-title{font-size:clamp(2rem,5vw,3.2rem);font-weight:700;line-height:1;margin-bottom:.7rem}
+.phase-title em{font-style:italic;color:var(--amber)}
+.phase-goal{font-size:1rem;color:var(--sub);font-style:italic;line-height:1.6;max-width:440px;margin:0 auto}
+
+/* Progress */
+.prog-wrap{margin-bottom:3rem}
+.prog-row{display:flex;gap:4px;margin-bottom:.5rem}
+.prog-seg{height:2px;flex:1;background:var(--border);transition:background .4s}
+.prog-seg.done{background:var(--red);box-shadow:0 0 8px var(--red-glow)}
+.prog-seg.active{background:var(--amber)}
+.prog-label{font-family:'DM Mono',monospace;font-size:.55rem;color:var(--sub);letter-spacing:.15em;text-align:right}
+
+/* Q card */
+.q-card{border:1px solid var(--border);background:rgba(255,255,255,.025);padding:2rem;margin-bottom:1.4rem;opacity:0;animation:up .5s forwards;transition:border-color .3s}
+.q-card:focus-within{border-color:rgba(255,77,46,.3)}
+.q-phase-label{font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.25em;color:var(--red);text-transform:uppercase;margin-bottom:.6rem}
+.q-name{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.2em;color:var(--amber);text-transform:uppercase;margin-bottom:.5rem}
+.q-text{font-size:1.1rem;font-style:italic;line-height:1.6;margin-bottom:1.3rem;color:var(--text)}
+.q-hint{font-size:.85rem;color:var(--dim);margin-bottom:1rem;font-style:italic}
+
+/* Input types */
+.q-textarea{width:100%;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'Playfair Display',serif;font-size:1rem;line-height:1.6;padding:.6rem 0;resize:none;outline:none;min-height:60px;transition:border-color .3s}
+.q-textarea:focus{border-bottom-color:var(--red)}
+.q-textarea::placeholder{color:var(--dim);font-style:italic}
+
+/* Scale input */
+.scale-wrap{display:flex;gap:.5rem;flex-wrap:wrap}
+.scale-btn{font-family:'DM Mono',monospace;font-size:.6rem;width:38px;height:38px;border:1px solid var(--border);background:transparent;color:var(--sub);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.scale-btn:hover,.scale-btn.sel{border-color:var(--red);background:var(--red-soft);color:var(--text)}
+.scale-btn.sel{box-shadow:0 0 14px var(--red-glow)}
+
+/* Choice input */
+.choice-wrap{display:flex;gap:.6rem;flex-wrap:wrap}
+.choice-btn{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.1em;padding:.7rem 1.2rem;border:1px solid var(--border);background:transparent;color:var(--sub);cursor:pointer;transition:all .2s;text-transform:uppercase;flex:1;min-width:100px;text-align:center}
+.choice-btn:hover,.choice-btn.sel{border-color:var(--red);background:var(--red-soft);color:var(--text)}
+.choice-btn.sel{box-shadow:0 0 14px var(--red-glow)}
+
+/* Nav */
+.nav-row{display:flex;gap:1rem;margin-top:3rem;align-items:center;justify-content:space-between}
+.btn-back{background:transparent;border:1px solid var(--border);color:var(--sub);font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.15em;padding:.8rem 1.8rem;cursor:pointer;transition:all .3s;text-transform:uppercase}
+.btn-back:hover{border-color:var(--text);color:var(--text)}
+.btn-next{background:var(--red);color:#fff;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.2em;padding:.9rem 2.4rem;border:none;cursor:pointer;transition:all .3s;text-transform:uppercase;opacity:.4;pointer-events:none}
+.btn-next.on{opacity:1;pointer-events:all}
+.btn-next.on:hover{box-shadow:0 0 30px var(--red-glow);transform:translateY(-1px)}
+
+/* ─── RESULTS ─── */
+#results{display:none;max-width:820px;margin:0 auto;padding:2rem 1.5rem 6rem}
+
+/* Truth Score hero */
+.ts-hero{text-align:center;padding:4rem 2rem 3rem;border:1px solid var(--border);position:relative;overflow:hidden;margin-bottom:1px}
+.ts-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center top,rgba(255,77,46,.12) 0%,transparent 65%);pointer-events:none}
+.ts-tag{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.35em;color:var(--red);text-transform:uppercase;margin-bottom:.8rem}
+.ts-score{font-family:'DM Mono',monospace;font-size:clamp(4.5rem,15vw,9rem);line-height:1;color:var(--red);text-shadow:0 0 80px var(--red-glow);margin-bottom:.3rem}
+.ts-label{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.25em;color:var(--sub);margin-bottom:2.5rem}
+.archetype-tag{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.3em;color:var(--amber);text-transform:uppercase;margin-bottom:.6rem}
+.archetype-name{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;font-style:italic;margin-bottom:1.2rem;line-height:1}
+.brutal-insight{font-size:1.1rem;font-style:italic;color:var(--sub);max-width:520px;margin:0 auto 2rem;line-height:1.75}
+
+/* Secure Base bars */
+.sb-block{border:1px solid var(--border);margin-bottom:1px}
+.sb-header{padding:1.3rem 2rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.3em;color:var(--sub);text-transform:uppercase}
+.sb-bars{padding:1.8rem 2rem}
+.sb-row{margin-bottom:1.4rem}
+.sb-row:last-child{margin-bottom:0}
+.sb-row-top{display:flex;justify-content:space-between;margin-bottom:.5rem;font-family:'DM Mono',monospace;font-size:.58rem}
+.sb-row-top span:first-child{color:var(--text)}
+.sb-row-top span:last-child{color:var(--red)}
+.sb-track{height:2px;background:var(--border)}
+.sb-fill{height:100%;transition:width 1.4s cubic-bezier(.4,0,.2,1);background:linear-gradient(to right,var(--amber),var(--red));box-shadow:0 0 10px var(--red-glow)}
+
+/* AI Panel */
+.ai-panel{border:1px solid var(--border);margin-bottom:1px}
+.ai-tabs{display:flex;border-bottom:1px solid var(--border)}
+.ai-tab{flex:1;padding:1.2rem;text-align:center;font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;background:transparent;border:none;color:var(--sub);transition:all .3s;border-bottom:2px solid transparent}
+.ai-tab.active{color:var(--text);border-bottom-color:var(--red);background:rgba(255,77,46,.05)}
+.ai-tab:hover:not(.active){color:var(--text)}
+.ai-content{padding:2rem;min-height:220px;font-size:1.05rem;line-height:1.85;color:var(--sub)}
+.ai-content strong{color:var(--text)}
+.ai-content em{color:var(--amber);font-style:italic}
+
+.ai-loading{display:flex;align-items:center;gap:.8rem;color:var(--dim);font-style:italic}
+.dot-pulse{display:flex;gap:4px}
+.dot-pulse span{width:5px;height:5px;background:var(--red);border-radius:50%;animation:pulse .8s ease-in-out infinite}
+.dot-pulse span:nth-child(2){animation-delay:.16s}
+.dot-pulse span:nth-child(3){animation-delay:.32s}
+@keyframes pulse{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+.sec-label{font-family:'DM Mono',monospace;font-size:.52rem;letter-spacing:.3em;color:var(--red);text-transform:uppercase;display:block;margin-bottom:.5rem;margin-top:1.5rem}
+.sec-label:first-child{margin-top:0}
+
+/* Loop steps in results */
+.loop-display{padding:1.8rem 2rem}
+.loop-step-r{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1rem;opacity:0;animation:up .4s forwards}
+.loop-num-r{font-family:'DM Mono',monospace;font-size:.55rem;width:26px;height:26px;border:1px solid var(--red);color:var(--red);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem}
+.loop-text-r{font-size:.95rem;color:var(--text);line-height:1.55;padding:.6rem 1rem;background:rgba(255,77,46,.05);border-left:1px solid var(--red);flex:1}
+.loop-conn{width:1px;height:18px;background:linear-gradient(to bottom,var(--red),transparent);margin-left:12px;opacity:.4}
+.loop-truth{margin-top:1.5rem;padding:1.5rem;border:1px solid rgba(255,77,46,.25);text-align:center;font-size:1.15rem;font-style:italic;color:var(--text);background:var(--red-soft)}
+
+/* Share strip */
+.share-strip{display:flex;gap:1px;margin-bottom:1px}
+.share-btn{flex:1;padding:1.1rem;background:rgba(255,255,255,.03);border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;color:var(--sub);cursor:pointer;transition:all .3s;text-align:center}
+.share-btn:hover{background:var(--red-soft);border-color:var(--red);color:var(--text)}
+
+.restart-btn{display:block;width:100%;padding:1rem;background:transparent;border:1px solid var(--border);color:var(--dim);font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:all .3s;margin-top:1px;text-align:center}
+.restart-btn:hover{border-color:var(--sub);color:var(--sub)}
+
+/* Archetype color variants */
+.arch-secure .ts-score,.arch-secure .archetype-name{color:var(--green);text-shadow:0 0 60px rgba(45,212,160,.3)}
+.arch-secure .sb-fill{background:linear-gradient(to right,var(--green),var(--amber))}
+.arch-distorted .ts-score,.arch-distorted .archetype-name{color:var(--amber);text-shadow:0 0 60px rgba(240,165,0,.3)}
+.arch-distorted .sb-fill{background:linear-gradient(to right,var(--amber),var(--red))}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<!-- ═══ HERO ═══ -->
+<section id="hero" class="z">
+  <div class="logo-wrap">
+    <svg viewBox="0 0 120 120" fill="none" width="120" height="120">
+      <circle cx="60" cy="60" r="57" stroke="#ff4d2e" stroke-width=".5" stroke-dasharray="6 5" opacity=".3">
+        <animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="40s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="60" cy="60" r="46" stroke="#f0a500" stroke-width=".5" stroke-dasharray="3 9" opacity=".2">
+        <animateTransform attributeName="transform" type="rotate" from="360 60 60" to="0 60 60" dur="25s" repeatCount="indefinite"/>
+      </circle>
+      <path d="M60 22 C78 22 92 36 92 54 C92 66 85 76 75 82" stroke="#ff4d2e" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".9"/>
+      <path d="M75 82 C68 87 60 89 52 86 C40 81 33 68 33 54 C33 36 45 22 60 22" stroke="#ff4d2e" stroke-width=".8" fill="none" stroke-dasharray="3 4" opacity=".5"/>
+      <line x1="60" y1="42" x2="60" y2="55" stroke="#f0a500" stroke-width="1" opacity=".6"/>
+      <line x1="60" y1="55" x2="71" y2="55" stroke="#f0a500" stroke-width="1" opacity=".6"/>
+      <line x1="71" y1="55" x2="71" y2="68" stroke="#f0a500" stroke-width="1" opacity=".4"/>
+      <line x1="49" y1="55" x2="60" y2="55" stroke="#ff4d2e" stroke-width=".6" opacity=".35"/>
+      <line x1="49" y1="63" x2="49" y2="55" stroke="#ff4d2e" stroke-width=".6" opacity=".35"/>
+      <line x1="60" y1="68" x2="60" y2="78" stroke="#ff4d2e" stroke-width="1" opacity=".7"/>
+      <circle cx="60" cy="60" r="3.5" fill="#ff4d2e" opacity=".95"/>
+      <circle cx="60" cy="60" r="7" stroke="#ff4d2e" stroke-width=".5" fill="none" opacity=".35"/>
+      <polygon points="75,77 71,85 79,85" fill="#ff4d2e" opacity=".8"/>
+    </svg>
+  </div>
+  <p class="eyebrow">Diagnóstico Psicológico de Relaciones con IA</p>
+  <h1 class="hero-h">El Reporte de la<br><span>Verdad</span></h1>
+  <p class="hero-sub">20 preguntas de análisis psicológico profundo que identifican tu patrón exacto en el amor, tu arquetipo, y el punto ciego que te tiene estancado.</p>
+  <div class="phase-pills">
+    <div class="pill">Fase 1 — El Anzuelo</div>
+    <div class="pill">Fase 2 — El Espejo</div>
+    <div class="pill">Fase 3 — La Realidad</div>
+    <div class="pill">Fase 4 — La Ciencia</div>
+    <div class="pill">Fase 5 — La Responsabilidad</div>
+  </div>
+  <button class="cta" onclick="startReport()">Comenzar el Reporte</button>
+</section>
+
+<!-- ═══ PHASE ENGINE ═══ -->
+<section id="phase-engine" class="z">
+  <div class="phase-header" id="phase-header"></div>
+  <div class="prog-wrap">
+    <div class="prog-row" id="prog-segs"></div>
+    <div class="prog-label" id="prog-label">Fase 1 de 5</div>
+  </div>
+  <div id="questions-container"></div>
+  <div class="nav-row">
+    <button class="btn-back" id="btn-back" onclick="prevPhase()">← Atrás</button>
+    <button class="btn-next" id="btn-next" onclick="nextPhase()">Continuar →</button>
+  </div>
+</section>
+
+<!-- ═══ RESULTS ═══ -->
+<section id="results" class="z">
+  <div class="ts-hero" id="ts-hero">
+    <div class="ts-tag">Tu Puntuación de Verdad</div>
+    <div class="ts-score" id="ts-score">—</div>
+    <div class="ts-label">Alineación con la Realidad</div>
+    <div class="archetype-tag" id="arch-tag">Tu Arquetipo</div>
+    <h2 class="archetype-name" id="arch-name">—</h2>
+    <p class="brutal-insight" id="brutal-insight">—</p>
+  </div>
+
+  <!-- Secure Base bars -->
+  <div class="sb-block">
+    <div class="sb-header">Puntuación Base Segura — Índice de Competencia Romántica</div>
+    <div class="sb-bars" id="sb-bars"></div>
+  </div>
+
+  <!-- Dating Loop -->
+  <div class="ai-panel" id="loop-panel">
+    <div class="ai-tabs">
+      <div style="padding:1.2rem 2rem;font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.25em;color:var(--red);text-transform:uppercase;">Tu Bucle de Citas — Patrón Identificado</div>
+    </div>
+    <div class="loop-display" id="loop-display"></div>
+  </div>
+
+  <!-- AI Dual Mode -->
+  <div class="ai-panel">
+    <div class="ai-tabs">
+      <button class="ai-tab active" id="tab-science" onclick="switchTab('science')">Explícame la Ciencia</button>
+      <button class="ai-tab" id="tab-reality" onclick="switchTab('reality')">Dame la Verdad Brutal</button>
+    </div>
+    <div class="ai-content" id="ai-content">
+      <div class="ai-loading"><div class="dot-pulse"><span></span><span></span><span></span></div><span>Generando tu reporte...</span></div>
+    </div>
+  </div>
+
+  <!-- Share -->
+  <div class="share-strip">
+    <button class="share-btn" onclick="copyResults()">📋 Copiar Resultados</button>
+    <button class="share-btn" onclick="saveAsPDF()">⬇ Descargar Reporte</button>
+  </div>
+  <button class="restart-btn" onclick="restartAll()">Comenzar de Nuevo</button>
+</section>
+
+<script>
+// ═══════════════════════════════════
+// THREE.JS BACKGROUND
+// ═══════════════════════════════════
+(function(){
+  const c = document.getElementById('bg');
+  const R = new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));
+  R.setSize(innerWidth,innerHeight);
+  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,200);
+  C.position.z = 45;
+
+  const N = 600, geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r=28+Math.random()*30, t=Math.random()*Math.PI*2, p=Math.random()*Math.PI;
+    pos[i*3]=r*Math.sin(p)*Math.cos(t); pos[i*3+1]=r*Math.sin(p)*Math.sin(t); pos[i*3+2]=r*Math.cos(p)-5;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  S.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xff4d2e,size:.15,transparent:true,opacity:.35,sizeAttenuation:true})));
+
+  // Faint amber particles
+  const geo2=new THREE.BufferGeometry(), pos2=new Float32Array(200*3);
+  for(let i=0;i<200;i++){
+    const r=15+Math.random()*20, t=Math.random()*Math.PI*2, p=Math.random()*Math.PI;
+    pos2[i*3]=r*Math.sin(p)*Math.cos(t); pos2[i*3+1]=r*Math.sin(p)*Math.sin(t); pos2[i*3+2]=r*Math.cos(p);
+  }
+  geo2.setAttribute('position',new THREE.BufferAttribute(pos2,3));
+  const pts2=new THREE.Points(geo2,new THREE.PointsMaterial({color:0xf0a500,size:.2,transparent:true,opacity:.2,sizeAttenuation:true}));
+  S.add(pts2);
+
+  const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(10,.06,180,6,2,3),new THREE.MeshBasicMaterial({color:0xff4d2e,transparent:true,opacity:.055,wireframe:true}));
+  S.add(knot);
+
+  let mx=0,my=0;
+  document.addEventListener('mousemove',e=>{mx=(e.clientX/innerWidth-.5)*2; my=-(e.clientY/innerHeight-.5)*2});
+  window.addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+
+  const clk=new THREE.Clock();
+  (function loop(){
+    requestAnimationFrame(loop);
+    const t=clk.getElapsedTime();
+    S.children[0].rotation.y=t*.025; S.children[0].rotation.x=t*.008;
+    pts2.rotation.y=-t*.03; pts2.rotation.z=t*.01;
+    knot.rotation.y=t*.035; knot.rotation.z=t*.018;
+    C.position.x+=(mx*4-C.position.x)*.025; C.position.y+=(my*4-C.position.y)*.025;
+    C.lookAt(0,0,0); R.render(S,C);
+  })();
+})();
+
+// ═══════════════════════════════════
+// QUESTION SCHEMA
+// Each scored choice: { label, scores: { I, M, R, A } }
+// I=Insight deficit  M=Mutuality deficit  R=Regulation deficit  A=Avoidant signal
+// 0=healthy  1=mild pattern  2=moderate  3=significant
+// ═══════════════════════════════════
+const PHASES = [
+  {
+    num:1, tag:"Fase 1 — El Anzuelo", title:"Las Preguntas", titleEm:"de Entrada",
+    goal:"Preguntas estandar primero. Estamos construyendo tu perfil base antes de profundizar.",
+    questions:[
+      {
+        id:"p1_rating", name:"La Puntuacion",
+        text:"En una e
